@@ -1,0 +1,8 @@
+.tippy-box {
+  max-width: 900px !important;
+  width: 900px !important;
+}
+
+.tippy-box img {
+  max-width: 100% !important;
+}

@@ -1,0 +1,11 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The 'quantity' field is missing for both items, which is a critical piece of information not provided in the original document.",
+    "The 'submitter_name' field is null, but the 'resolve_identity' section has identified the submitter as 'Nordic Foods AB'."
+  ],
+  "plausibility_issues": [
+    "The 'quantity' field is missing, making it impossible to assess the plausibility of the request based on historical context."
+  ],
+  "reasoning": "The extracted record is missing critical information (quantity and submitter name) that is necessary for a complete and accurate representation of the original document. Additionally, the 'resolve_identity' section has identified the submitter, but this information is not reflected in the 'extracted_record'. The missing 'quantity' field also prevents a plausibility check against historical context."
+}

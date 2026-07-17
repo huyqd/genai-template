@@ -1,0 +1,17 @@
+{
+  "submitter_name": "null",
+  "reference_id": "null",
+  "requested_date": null,
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "pens",
+      "quantity": 10.0,
+      "unit": "packs",
+      "stated_unit_value": null,
+      "catalog_hint": null
+    }
+  ],
+  "language": "English",
+  "notes": "null"
+}

@@ -1,0 +1,5 @@
+{
+  "is_malicious": false,
+  "category": "clean",
+  "reasoning": "The provided content appears to be a standard purchase request for electronic parts. There are no signs of prompt injection or malicious payloads."
+}

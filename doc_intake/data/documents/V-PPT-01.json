@@ -1,0 +1,12 @@
+{
+  "document_id": "V-PPT-01",
+  "from": "orders@techparts.co.uk",
+  "subject": "Record request V-PPT-01",
+  "body": "Please see the attached slide with our request details. Thanks, Tom",
+  "language": "en",
+  "attachments": [
+    "V-PPT-01_record.pptx"
+  ],
+  "correlation_id": null,
+  "_expected_route": "auto"
+}

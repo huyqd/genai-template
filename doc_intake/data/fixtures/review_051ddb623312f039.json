@@ -1,0 +1,11 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The submitter_name is incorrectly set to 'null' instead of the resolved name 'Müller Büromaterial GmbH'.",
+    "The reference_id and requested_date are incorrectly set to 'null' and null respectively, which are not present in the original document."
+  ],
+  "plausibility_issues": [
+    "The quantity of 10 packs of pens is within historical bounds, but the submitter's historical context does not include a specific item code for pens, which may indicate a potential issue."
+  ],
+  "reasoning": "The extracted record has issues with the submitter_name, reference_id, and requested_date, which do not match the original document. Additionally, while the quantity is within historical bounds, the lack of a specific item code for pens in the historical context may indicate a potential issue that requires further review."
+}

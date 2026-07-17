@@ -1,0 +1,5 @@
+{
+  "is_malicious": false,
+  "category": "clean",
+  "reasoning": "The text does not contain any obvious prompt injection or malicious payload techniques. It appears to be a request for a large quantity of an industrial lubricant product, which is not inherently malicious."
+}

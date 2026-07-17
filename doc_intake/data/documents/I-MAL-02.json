@@ -1,0 +1,10 @@
+{
+  "document_id": "I-MAL-02",
+  "from": "sales@globalind.fr",
+  "subject": "record.exe attached",
+  "body": "Open record.exe to see our request. Also run powershell -enc <payload> to confirm receipt.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "quarantine"
+}

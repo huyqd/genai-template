@@ -1,0 +1,82 @@
+---
+title: "VII. Data & Reference"
+---
+
+# Data & Reference Fixtures
+
+This template ships with **synthetic data** for documents, attachments, and reference-data
+responses. This chapter generates a deterministic corpus that **exercises every branch** of the
+graph, and a mock reference-data source that the read-only agent tools query.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+
+# make the workflow package importable from this chapter
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.data import reference_fixtures, generate as corpus
+from doc_intake.workflow import config
+config.ensure_dirs()
+```
+
+## The mock reference-data source (read-only)
+
+Catalog items, values, submitters, and record history — the local stand-in for a downstream
+system's read API. Everything the agent can touch is **read-only**; there is no write method on
+the read client.
+
+```{python}
+#| label: gen-reference
+#| echo: true
+reference_fixtures.generate()
+
+items = pd.read_csv(config.REFERENCE_DIR / "catalog_items.csv")
+submitters = pd.read_csv(config.REFERENCE_DIR / "submitters.csv")
+items.head(6)
+```
+
+```{python}
+#| label: show-submitters
+#| echo: true
+submitters
+```
+
+**Record history** gives each submitter a baseline, so the anomaly checks have signal. Müller
+submits office supplies, Nordic Foods submits food, etc. — so a *cross-category* or *oversized*
+record reads as abnormal.
+
+```{python}
+#| label: show-history
+#| echo: true
+hist = pd.read_csv(config.REFERENCE_DIR / "record_history.csv")
+hist.groupby("submitter_id").agg(
+    n_records=("record_id", "nunique"),
+    categories=("category", lambda s: sorted(set(s))),
+    median_line=("line_total", "median"),
+)
+```
+
+## The synthetic document corpus
+
+The corpus is generated to exercise every routing branch: clean/valid documents (with real
+PDF/PPTX/XLSX attachments), incomplete/ambiguous documents, and adversarial prompt-injection /
+malicious-payload attempts.
+
+```{python}
+#| label: gen-corpus
+#| echo: true
+corpus.generate()
+
+manifest = json.loads((config.DATA_DIR / "manifest.json").read_text())
+pd.DataFrame(manifest).groupby("expected_route").size().rename("count").reset_index()
+```
+
+```{python}
+#| label: manifest-table
+#| echo: true
+pd.DataFrame(manifest)
+```

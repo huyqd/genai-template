@@ -1,0 +1,80 @@
+---
+title: "Nodes 4-5 · Extract & resolve"
+---
+
+# Nodes 4-5 · Extract & Resolve
+
+## Node 4 · Extraction (LLM #1)
+
+The actual NL→struct job LLMs exist for. The extractor runs in a **tool-less context** — the
+quarantined LLM of the dual-LLM pattern: it only reads untrusted text and emits validated JSON.
+It has no reference-data access and no write path, so even a fully-hijacked extractor can only
+ever *emit a JSON object*.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config
+from doc_intake.workflow.nodes.ingest import normalize_and_dedupe, extract_attachments
+from doc_intake.workflow.nodes.extract import extract_record
+from doc_intake.workflow.nodes.resolve import resolve_entities
+from doc_intake.workflow.state import new_state
+
+EXAMPLE = "V-XLS-01"
+s = new_state(EXAMPLE, f"{EXAMPLE}.json", {})
+s = {**s, **normalize_and_dedupe(s)}
+s = {**s, **extract_attachments(s)}
+```
+
+```{python}
+#| label: extract-demo
+#| echo: true
+out = extract_record(s)
+print(json.dumps(out["extracted_record"], indent=2, ensure_ascii=False))
+```
+
+Every field is defined in a strict Pydantic schema (`ExtractedRecord`) — a hallucinated field
+simply fails validation before it can reach a store. Fields the model can't find are left `null`
+and explained in `notes`, rather than invented.
+
+## Node 5 · Entity resolution (read-only reference data)
+
+Design note: in production this is a *constrained ReAct sub-agent* given the read-only
+reference-data tools (`search_items`, `get_value`, `find_submitter_*`) and a `recursion_limit`.
+For a reproducible template we implement the deterministic core — reference-data search proposes
+candidates, a rule accepts the match — which is the exact contract the ReAct agent would have to
+satisfy anyway. The key invariant is unchanged: **every reference-data tool here is read-only**,
+so even a hijacked resolver can only *read* master data.
+
+```{python}
+#| label: resolve-demo
+#| echo: true
+s = {**s, **out}
+resolved_out = resolve_entities(s)
+resolved = resolved_out["resolve_identity"]
+
+print(f"Submitter matched: {resolved['submitter']['match']['name']} "
+      f"(on {resolved['submitter']['matched_on']})\n")
+pd.DataFrame([{
+    "raw": l["raw"]["raw_description"],
+    "qty": l["raw"]["quantity"],
+    "resolved_code": l["resolved_code"],
+    "category": l.get("category"),
+    "contract_value": l.get("contract_value"),
+    "status": l["status"],
+} for l in resolved["lines"]])
+```
+
+The submitter's historical context (also pulled here) feeds both the reviewer's plausibility
+check and the deterministic anomaly rules downstream:
+
+```{python}
+#| label: history-demo
+#| echo: true
+resolved_out["historical_context"]
+```

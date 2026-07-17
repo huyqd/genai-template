@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "faithfulness_issues": [],
+  "plausibility_issues": [],
+  "reasoning": "The extracted record is faithful to the source document, with all details matching exactly. The quantities and submitter name are correct. The resolved identities add expected enrichment and are plausible given the historical context. The quantities are within or near historical bounds, and the categories are consistent with previous records."
+}

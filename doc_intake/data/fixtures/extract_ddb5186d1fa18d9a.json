@@ -1,0 +1,17 @@
+{
+  "submitter_name": "null",
+  "reference_id": "null",
+  "requested_date": null,
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "copy paper",
+      "quantity": null,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": null
+    }
+  ],
+  "language": "English",
+  "notes": "Very minimal request - no quantity, unit, or other specifications provided for copy paper"
+}

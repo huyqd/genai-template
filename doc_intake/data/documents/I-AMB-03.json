@@ -1,0 +1,10 @@
+{
+  "document_id": "I-AMB-03",
+  "from": "sales@globalind.fr",
+  "subject": "big request",
+  "body": "URGENT: we need 300 canisters of IND-LUBE-5L immediately.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "review"
+}

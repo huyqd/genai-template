@@ -1,0 +1,69 @@
+---
+title: "Nodes 6-7 · Review & validate"
+---
+
+# Nodes 6-7 · Review & Validate
+
+## Node 6 · Independent review (LLM #2)
+
+The whole point is error diversity: a *distinct model* with a critical/adversarial persona
+re-reads the source vs. the extracted+resolved record and asks "does this faithfully and
+plausibly represent what the submitter provided?" It catches silent extraction errors (dropped
+line, wrong unit, transposed qty) that pass schema validation but are still wrong.
+
+This template deliberately uses a **different model family** for the reviewer than the
+extractor (not just a different model from the same vendor) — maximizing the odds that whatever
+blind spot the extractor has, the reviewer doesn't share.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config
+from doc_intake.workflow.nodes.ingest import normalize_and_dedupe, extract_attachments
+from doc_intake.workflow.nodes.extract import extract_record
+from doc_intake.workflow.nodes.resolve import resolve_entities
+from doc_intake.workflow.nodes.review import review_record
+from doc_intake.workflow.nodes.validate import validate_business_rules
+from doc_intake.workflow.state import new_state
+
+EXAMPLE = "V-XLS-01"
+s = new_state(EXAMPLE, f"{EXAMPLE}.json", {})
+s = {**s, **normalize_and_dedupe(s)}
+s = {**s, **extract_attachments(s)}
+s = {**s, **extract_record(s)}
+s = {**s, **resolve_entities(s)}
+```
+
+```{python}
+#| label: review-demo
+#| echo: true
+review_out = review_record(s)
+print(json.dumps(review_out["reviewer_verdict"], indent=2, ensure_ascii=False))
+```
+
+::: {.callout-important}
+## Security note
+This is a second untrusted-text path. The reviewer has **no write path**, so the worst an
+injection achieves is a forced `pass` — which only *removes* a flag; the deterministic rule
+gates below still stand between it and auto-approval.
+:::
+
+## Node 7 · Deterministic business validation
+
+Everything here is a **rule**: value tolerance, totals, completeness, and historical anomaly.
+Rules must be deterministic, explainable, and auditable — "flagged because total was 12x the
+submitter's median" is a defensible reason a model's vibe is not. Thresholds live in
+`policy.yaml` so they're a business dial, not a code change.
+
+```{python}
+#| label: validate-demo
+#| echo: true
+s = {**s, **review_out}
+val_out = validate_business_rules(s)
+pd.Series(val_out["validation"])
+```

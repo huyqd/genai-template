@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "faithfulness_issues": [],
+  "plausibility_issues": [],
+  "reasoning": "The extracted record is faithful to the source document, with no discrepancies in the items, quantities, or submitter information. The resolved identities and contract values are consistent with the expected enrichment. The quantities and values are within historical bounds, making the record plausible."
+}

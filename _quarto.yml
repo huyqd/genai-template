@@ -1,0 +1,57 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "GenAI Document Intake Template"
+  navbar:
+    left:
+      - href: 00-executive-summary.qmd
+        text: "I. Executive Summary"
+      - text: "II. Agentic Workflow"
+        menu:
+          - href: 03-workflow.qmd
+            text: "The end-to-end graph"
+          - href: 03a-ingest-and-parsing.qmd
+            text: "Nodes 1-2 - Ingest & parsing"
+          - href: 03b-security-screen.qmd
+            text: "Node 3 - Security screen"
+          - href: 03c-extract-and-resolve.qmd
+            text: "Nodes 4-5 - Extract & resolve"
+          - href: 03d-review-and-validate.qmd
+            text: "Nodes 6-7 - Review & validate"
+          - href: 03e-route-and-commit.qmd
+            text: "Nodes 8-9 - Route & commit"
+      - href: 06-evaluation.qmd
+        text: "III. Evaluation"
+      - href: 04-observability.qmd
+        text: "IV. Observability & HITL"
+      - href: 01-architecture.qmd
+        text: "V. Architecture"
+      - href: 05-business-case.qmd
+        text: "VI. Business Case"
+      - href: 02-data-and-reference.qmd
+        text: "VII. Data & Reference"
+
+format:
+  html:
+    theme: cosmo
+    css: custom.css
+    page-layout: full
+    toc: true
+    toc-depth: 4
+    code-fold: true
+    number-sections: true
+    highlight-style: github
+    code-overflow: scroll
+    embed-resources: true
+
+execute:
+  cache: true
+  cache-refresh: false
+  warning: false
+  message: false
+  error: false
+  freeze: auto
+
+jupyter: python3

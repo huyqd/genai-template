@@ -1,0 +1,11 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The quantity of sacks is not specified in the original document, but the extracted record also does not specify it.",
+    "The submitter name is not provided in the original document, but the extracted record also does not specify it."
+  ],
+  "plausibility_issues": [
+    "The extracted record does not specify the quantity of sacks, which makes it difficult to determine if the request is within historical bounds."
+  ],
+  "reasoning": "The extracted record is missing critical information such as the quantity of sacks and the submitter name. Additionally, the resolved identity section has ambiguous entities, which may require further clarification. A human review is necessary to ensure the record is both faithful and plausible."
+}

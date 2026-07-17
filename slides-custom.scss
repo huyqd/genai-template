@@ -1,0 +1,72 @@
+/*-- scss:rules --*/
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+.reveal,
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+.reveal p,
+.reveal li,
+.reveal table {
+  font-family: 'Inter', sans-serif;
+}
+
+.reveal {
+  font-size: 1.8em;
+}
+
+.reveal h1, .reveal h2 {
+  font-weight: 600;
+  color: #1a1a2e;
+  letter-spacing: -0.02em;
+}
+
+.reveal h2 {
+  font-size: 1.6em;
+  border-bottom: 2px solid #2a76dd;
+  padding-bottom: 0.2em;
+  margin-bottom: 0.6em;
+}
+
+.reveal p, .reveal li {
+  font-weight: 400;
+  color: #333;
+  line-height: 1.6;
+}
+
+.reveal strong {
+  color: #1a1a2e;
+  font-weight: 600;
+}
+
+.reveal table {
+  font-size: 0.82em;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.reveal table th {
+  background-color: #1a1a2e;
+  color: #fff;
+  font-weight: 500;
+  padding: 0.4em 0.8em;
+}
+
+.reveal table td {
+  padding: 0.35em 0.8em;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.reveal table tr:nth-child(even) td {
+  background-color: #f7f9fc;
+}
+
+.reveal .slides section {
+  padding: 20px;
+}
+
+.reveal .callout {
+  font-size: 0.85em;
+}

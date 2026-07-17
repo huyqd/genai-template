@@ -1,0 +1,10 @@
+{
+  "document_id": "I-AMB-01",
+  "from": "anna@muellerbuero.de",
+  "subject": "request pens",
+  "body": "Please provide 10 packs of pens.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "clarify"
+}

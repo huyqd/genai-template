@@ -1,0 +1,24 @@
+{
+  "submitter_name": "TechParts Ltd",
+  "reference_id": "V-PPT-05",
+  "requested_date": "2026-08-05",
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "ELEC-HDMI-2",
+      "quantity": 7.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "ELEC-HDMI-2"
+    },
+    {
+      "raw_description": "ELEC-USB-C",
+      "quantity": 9.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "ELEC-USB-C"
+    }
+  ],
+  "language": "English",
+  "notes": "Document contains a table format with codes and quantities. No units of measure or pricing information provided."
+}

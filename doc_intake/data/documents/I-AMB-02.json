@@ -1,0 +1,10 @@
+{
+  "document_id": "I-AMB-02",
+  "from": "buyer@newcustomer.com",
+  "subject": "first request",
+  "body": "Hello, we'd like to request 5 boxes of OFF-A4-80 copy paper. This is our first time.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "clarify"
+}

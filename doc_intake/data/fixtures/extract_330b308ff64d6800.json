@@ -1,0 +1,24 @@
+{
+  "submitter_name": "TechParts Ltd",
+  "reference_id": "V-PPT-04",
+  "requested_date": "2026-08-05",
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "ELEC-USB-C",
+      "quantity": 10.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "ELEC-USB-C"
+    },
+    {
+      "raw_description": "ELEC-BAT-AA",
+      "quantity": 10.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "ELEC-BAT-AA"
+    }
+  ],
+  "language": "English",
+  "notes": "Document contains a table format with codes and quantities. No unit prices or currency specified. Items appear to be electronic components based on catalog codes."
+}

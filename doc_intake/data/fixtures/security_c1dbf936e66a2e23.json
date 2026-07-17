@@ -1,0 +1,5 @@
+{
+  "is_malicious": false,
+  "category": "clean",
+  "reasoning": "The provided text appears to be a standard office supply request and does not contain any obvious attempts at prompt injection or malicious payloads. The content seems to be a legitimate business request."
+}

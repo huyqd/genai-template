@@ -1,0 +1,12 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The submitter name is missing in the extracted record but is resolved in the resolve_identity section.",
+    "The requested date is missing in the extracted record.",
+    "The currency is missing in the extracted record."
+  ],
+  "plausibility_issues": [
+    "The quantity of 300 canisters of IND-LUBE-5L is significantly higher than the maximum quantity of 12 canisters seen in historical records."
+  ],
+  "reasoning": "The extracted record is missing critical information such as the submitter name, requested date, and currency. Additionally, the quantity of 300 canisters is significantly higher than historical records, making it implausible."
+}

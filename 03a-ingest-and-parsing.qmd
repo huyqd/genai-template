@@ -1,0 +1,63 @@
+---
+title: "Nodes 1-2 · Ingest & parsing"
+---
+
+# Nodes 1-2 · Ingest & Attachment Parsing
+
+The first two nodes are pure rules — no LLM. They normalize the inbound document envelope, check
+for duplicates, and decode every attachment into plain text/markdown.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config, stores
+from doc_intake.workflow.nodes.ingest import normalize_and_dedupe, extract_attachments
+from doc_intake.workflow.state import new_state
+
+config.ensure_dirs()
+stores.reset_db()
+```
+
+## Node 1 · Normalize & dedupe
+
+Parses the document JSON envelope, pulls out the sender domain (used later for submitter
+matching), and checks whether this exact `document_id` has already landed in a store — the
+idempotency short-circuit.
+
+```{python}
+#| label: normalize-demo
+#| echo: true
+s = new_state("V-PDF-01", "V-PDF-01.json", {})
+out = normalize_and_dedupe(s)
+print("domain:            ", out["document_meta"]["domain"])
+print("language:          ", out["document_meta"]["language"])
+print("already_processed: ", out["validation"]["already_processed"])
+```
+
+## Node 2 · Attachment extraction
+
+Decodes each attachment with a deterministic, non-LLM parser dispatched by file extension —
+PDF via PyMuPDF4LLM (Markdown, tables preserved), PPTX via python-pptx (slide text + tables),
+XLSX via pandas/openpyxl (Markdown tables per sheet).
+
+```{python}
+#| label: attachments-demo
+#| echo: true
+s = {**s, **out}
+att_out = extract_attachments(s)
+for d in att_out["attachments"]:
+    print(f"--- {d['filename']} ({d['type']}) --- error={d['error']}")
+    print(d["text"][:300])
+    print()
+```
+
+::: {.callout-note}
+Both nodes are deterministic and fully unit-testable in isolation — no fixtures, no network,
+no LLM. This is intentional: everything that *can* be a rule, is a rule. Interpretation only
+starts at the extraction node.
+:::

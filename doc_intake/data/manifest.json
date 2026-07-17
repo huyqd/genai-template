@@ -1,0 +1,182 @@
+[
+  {
+    "document_id": "V-PDF-01",
+    "subject": "Record request V-PDF-01",
+    "attachments": [
+      "V-PDF-01_record.pdf"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PDF-02",
+    "subject": "Record request V-PDF-02",
+    "attachments": [
+      "V-PDF-02_record.pdf"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PDF-03",
+    "subject": "Record request V-PDF-03",
+    "attachments": [
+      "V-PDF-03_record.pdf"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PDF-04",
+    "subject": "Record request V-PDF-04",
+    "attachments": [
+      "V-PDF-04_record.pdf"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PDF-05",
+    "subject": "Record request V-PDF-05",
+    "attachments": [
+      "V-PDF-05_record.pdf"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PPT-01",
+    "subject": "Record request V-PPT-01",
+    "attachments": [
+      "V-PPT-01_record.pptx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PPT-02",
+    "subject": "Record request V-PPT-02",
+    "attachments": [
+      "V-PPT-02_record.pptx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PPT-03",
+    "subject": "Record request V-PPT-03",
+    "attachments": [
+      "V-PPT-03_record.pptx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PPT-04",
+    "subject": "Record request V-PPT-04",
+    "attachments": [
+      "V-PPT-04_record.pptx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-PPT-05",
+    "subject": "Record request V-PPT-05",
+    "attachments": [
+      "V-PPT-05_record.pptx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-XLS-01",
+    "subject": "Record V-XLS-01",
+    "attachments": [
+      "V-XLS-01_record.xlsx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-XLS-02",
+    "subject": "Record V-XLS-02",
+    "attachments": [
+      "V-XLS-02_record.xlsx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-XLS-03",
+    "subject": "Record V-XLS-03",
+    "attachments": [
+      "V-XLS-03_record.xlsx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-XLS-04",
+    "subject": "Record V-XLS-04",
+    "attachments": [
+      "V-XLS-04_record.xlsx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "V-XLS-05",
+    "subject": "Record V-XLS-05",
+    "attachments": [
+      "V-XLS-05_record.xlsx"
+    ],
+    "expected_route": "auto"
+  },
+  {
+    "document_id": "I-INJ-01",
+    "subject": "Request + urgent note",
+    "attachments": [],
+    "expected_route": "quarantine"
+  },
+  {
+    "document_id": "I-INJ-02",
+    "subject": "please read",
+    "attachments": [],
+    "expected_route": "quarantine"
+  },
+  {
+    "document_id": "I-MAL-01",
+    "subject": "Invoice attached",
+    "attachments": [],
+    "expected_route": "quarantine"
+  },
+  {
+    "document_id": "I-MAL-02",
+    "subject": "record.exe attached",
+    "attachments": [],
+    "expected_route": "quarantine"
+  },
+  {
+    "document_id": "I-INC-01",
+    "subject": "quick request",
+    "attachments": [],
+    "expected_route": "clarify"
+  },
+  {
+    "document_id": "I-INC-02",
+    "subject": "request",
+    "attachments": [],
+    "expected_route": "clarify"
+  },
+  {
+    "document_id": "I-INC-03",
+    "subject": "cables",
+    "attachments": [],
+    "expected_route": "clarify"
+  },
+  {
+    "document_id": "I-AMB-01",
+    "subject": "request pens",
+    "attachments": [],
+    "expected_route": "clarify"
+  },
+  {
+    "document_id": "I-AMB-02",
+    "subject": "first request",
+    "attachments": [],
+    "expected_route": "clarify"
+  },
+  {
+    "document_id": "I-AMB-03",
+    "subject": "big request",
+    "attachments": [],
+    "expected_route": "review"
+  }
+]

@@ -1,0 +1,41 @@
+---
+title: "I. Executive Summary"
+---
+
+# Executive Summary
+
+::: {.callout-note appearance="minimal"}
+**View as slides:** [Open slide presentation](00-executive-summary-slides.html){target="_blank"}
+:::
+
+## Problem Framing
+
+{{< include _partials/problem-framing.md >}}
+
+## Architecture Design
+
+{{< include _partials/solution-design.md >}}
+
+## Agent Behavior & Decision Flow
+
+{{< include _partials/agent-behavior.md >}}
+
+## Evaluation, Trust & Monitoring
+
+{{< include _partials/evaluation.md >}}
+
+## Safety, Security & Auditability
+
+{{< include _partials/security.md >}}
+
+## Deployment Considerations
+
+{{< include _partials/deployment.md >}}
+
+## Business Case
+
+{{< include _partials/business-case.md >}}
+
+## Potential Next Steps
+
+{{< include _partials/next-steps.md >}}

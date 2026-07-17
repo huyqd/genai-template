@@ -1,0 +1,77 @@
+---
+title: "Agentic Document-Intake Workflow"
+subtitle: "GenAI Template · 15-20 min C-Level Deck"
+format:
+  revealjs:
+    theme: [white, slides-custom.scss]
+    width: 1024
+    height: 768
+    slide-number: true
+    progress: true
+    transition: fade
+    toc: false
+    number-sections: false
+    embed-resources: true
+    smaller: true
+    scrollable: true
+---
+
+## The Problem
+
+{{< include _partials/problem-framing.md >}}
+
+---
+
+# A. High-Level Solution Design
+
+## Overall Architecture
+
+{{< include _partials/solution-design.md >}}
+
+---
+
+## Agent Behavior & Decision Flow
+
+{{< include _partials/agent-behavior.md >}}
+
+---
+
+## Evaluation, Trust & Monitoring
+
+{{< include _partials/evaluation.md >}}
+
+---
+
+## Safety, Security & Auditability
+
+{{< include _partials/security.md >}}
+
+---
+
+## Deployment Considerations
+
+{{< include _partials/deployment.md >}}
+
+---
+
+# B. Business Case
+
+## Impact Estimation
+
+{{< include _partials/business-case.md >}}
+
+---
+
+## What We'd Do Next
+
+{{< include _partials/next-steps.md >}}
+
+---
+
+## Summary
+
+*   **Safe** — no LLM can write to the downstream system; a prompt injection has nothing to hijack.
+*   **Auditable** — every record links to its raw document, decision record, and trace.
+*   **Controllable** — a policy file, not code, decides what auto-approves; everything else gets a human.
+*   **Proven** — an evaluation suite gates every change; 100% correctly routed today.
+*   **Valuable** — illustrative savings and payback, verifiable in production.

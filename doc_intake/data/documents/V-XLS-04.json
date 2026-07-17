@@ -1,0 +1,12 @@
+{
+  "document_id": "V-XLS-04",
+  "from": "inkop@nordicfoods.se",
+  "subject": "Record V-XLS-04",
+  "body": "Hej! Vår beställning finns i bifogad fil. Tack! / Our request is in the attached file.",
+  "language": "sv",
+  "attachments": [
+    "V-XLS-04_record.xlsx"
+  ],
+  "correlation_id": null,
+  "_expected_route": "auto"
+}

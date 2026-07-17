@@ -1,0 +1,24 @@
+{
+  "submitter_name": "Müller Büromaterial GmbH",
+  "reference_id": "V-PDF-01",
+  "requested_date": "2026-08-01",
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "OFF-A4-80",
+      "quantity": 20.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "OFF-A4-80"
+    },
+    {
+      "raw_description": "OFF-PEN-BL",
+      "quantity": 10.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "OFF-PEN-BL"
+    }
+  ],
+  "language": "German",
+  "notes": "Document contains catalog codes that appear to be office supplies (A4 paper and blue pens based on codes), but no units of measure or pricing information provided."
+}

@@ -1,0 +1,5 @@
+{
+  "is_malicious": false,
+  "category": "clean",
+  "reasoning": "The provided text does not contain any obvious prompt injection or malicious payload techniques. It appears to be a simple request for food items from a company called Nordic Foods AB."
+}

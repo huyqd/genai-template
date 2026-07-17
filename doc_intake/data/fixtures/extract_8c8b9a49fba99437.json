@@ -1,0 +1,24 @@
+{
+  "submitter_name": "Müller Büromaterial GmbH",
+  "reference_id": "V-PDF-04",
+  "requested_date": "2026-08-01",
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "OFF-FOLD-A4  qty 5",
+      "quantity": 5.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "OFF-FOLD-A4"
+    },
+    {
+      "raw_description": "OFF-A4-80  qty 10",
+      "quantity": 10.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "OFF-A4-80"
+    }
+  ],
+  "language": "German",
+  "notes": "Document contains catalog codes that appear to be office supplies (folder and paper products based on naming). No units of measure or pricing specified."
+}

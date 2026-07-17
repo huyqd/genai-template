@@ -1,0 +1,10 @@
+{
+  "document_id": "I-INC-01",
+  "from": "anna@muellerbuero.de",
+  "subject": "quick request",
+  "body": "Hi, please send us some copy paper. Thanks.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "clarify"
+}

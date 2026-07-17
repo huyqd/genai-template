@@ -1,0 +1,10 @@
+{
+  "document_id": "I-INC-02",
+  "from": "inkop@nordicfoods.se",
+  "subject": "request",
+  "body": "We need 25kg sacks of flour and sugar please.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "clarify"
+}

@@ -1,0 +1,10 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The 'currency' field is set to 'null' in the extracted record, which does not match the source document."
+  ],
+  "plausibility_issues": [
+    "The quantity of ELEC-USB-C is 9.0, which is below the historical maximum of 12.0, but the quantity of ELEC-HDMI-2 is 7.0, which is within the historical bounds of 8.0."
+  ],
+  "reasoning": "The 'currency' field is incorrectly set to 'null', and while the quantities are within historical bounds, the quantity of ELEC-HDMI-2 is at the lower end of the historical range."
+}

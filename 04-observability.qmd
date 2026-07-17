@@ -1,0 +1,136 @@
+---
+title: "IV. Observability & HITL"
+---
+
+# Observability, Audit & Human-in-the-Loop
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config, stores, observability
+from doc_intake.workflow.graph import build_graph
+from doc_intake.workflow.state import new_state
+
+config.ensure_dirs(); stores.reset_db()
+observability.init_mlflow()
+app = build_graph()
+manifest = json.loads((config.DATA_DIR / "manifest.json").read_text())
+for m in manifest:
+    app.invoke(new_state(m["document_id"], f"{m['document_id']}.json", {}))
+print("corpus processed")
+```
+
+## 1. Logging — MLflow tracing
+
+In deployment we use **MLflow tracing** to see what the model actually did: the **input** each
+node received, the **output** it produced, and the **internal working** in between — every model
+call, its tokens, latency, and tool calls. `mlflow.langchain.autolog()` captures this
+automatically, and each trace is keyed to the document's `document_id`, so one trace = one
+document.
+
+```{python}
+#| label: mlflow-traces
+#| echo: true
+import mlflow
+exp = mlflow.get_experiment_by_name(config.MLFLOW_EXPERIMENT)
+traces = mlflow.search_traces(experiment_ids=[exp.experiment_id], max_results=5)
+print(f"Found {len(traces)} traces in experiment '{config.MLFLOW_EXPERIMENT}'")
+if len(traces):
+    display(traces[[c for c in ["trace_id", "execution_duration", "state"] if c in traces.columns]].head())
+```
+
+## 2. Storage — the records & review stores
+
+Persistence is exactly what the workflow already writes: a **clean Records DB** for
+auto-approved records, a **Review store** for anything needing a human, and an append-only
+**audit** table recording every decision the workflow made along the way.
+
+```{python}
+#| label: storage
+#| echo: true
+records = pd.DataFrame(stores.list_records())
+review = pd.DataFrame(stores.list_review())
+print(f"Records DB: {len(records)} rows | Review store: {len(review)} rows | "
+      f"Audit records for one record: {len(stores.list_audit('V-XLS-01'))}")
+```
+
+## 3. Auditability — every record links to its trace
+
+Each record carries its `document_id`, which is also the **trace id** — so any processed record
+can be linked back to the exact MLflow trace and the full append-only decision record that
+produced it. Nothing the workflow decides is unexplained.
+
+```{python}
+#| label: audit-trail
+#| echo: true
+trail = stores.list_audit("V-XLS-01")
+pd.DataFrame([{
+    "stage": json.loads(r["record_json"])["stage"],
+    "decision": json.loads(r["record_json"])["decision"],
+    "model": json.loads(r["record_json"]).get("model"),
+} for r in trail])
+```
+
+## 4. Human-in-the-loop — the review table
+
+Escalation is a **row in the Review store**, not a paused graph. An operator reads that table,
+and because the row keeps the `document_id`, they can **trace back to the full trace session**
+for context before deciding. On approve, the row is promoted into the clean Records DB.
+
+```{python}
+#| label: hitl-roundtrip
+#| echo: true
+row = stores.list_review(reason="REVIEW")[0]
+draft = json.loads(row["draft_json"])
+print(f"Operator opens {row['document_id']} — reviewer said "
+      f"{draft.get('reviewer_verdict', {}).get('verdict')} ({draft.get('route_reason')})")
+stores.promote_review_to_record(
+    row["document_id"],
+    {"document_id": row["document_id"], "resolve_identity": draft.get("resolve_identity")},
+    operator="operator_jane",
+)
+print("-> promoted to Records DB (same trace id links record <-> review <-> decision record)")
+```
+
+## 5. Production monitoring
+
+In production, monitoring is **MLflow computing live metrics over a sample of traces** — the
+same traces logged in §1. Because every trace is structured (tokens, latency, decision), the
+KPIs below are computed continuously from that stream rather than from a one-off script.
+
+## 6. Key performance metrics
+
+The KPIs we track:
+
+| KPI | What it tells us | Source |
+|---|---|---|
+| **Documents processed** | Throughput / volume | count of traces |
+| **Time to process** | Latency per document (p50/p95) | trace `execution_time_ms` |
+| **Success rate** | Ran cleanly — no retry, no failure | trace `state` = OK |
+| **Token cost** | Spend per document / per day | trace token usage |
+| **User satisfaction** | Quality as judged by operators | operator feedback on reviewed records |
+
+Computed from this run's traces + stores:
+
+```{python}
+#| label: kpis
+#| echo: true
+n = len(traces)
+ok = int(traces["state"].astype(str).str.contains("OK").sum()) if n and "state" in traces.columns else 0
+durs = pd.to_timedelta(traces["execution_duration"]).dt.total_seconds() if n and "execution_duration" in traces.columns else None
+p50 = float(durs.median()) if durs is not None and durs.notna().any() else None
+
+pd.Series({
+    "documents processed": len(manifest),
+    "traces logged": n,
+    "success rate (no retry/failure)": f"{ok/n:.0%}" if n else "-",
+    "median time to process": f"{p50:.1f}s" if p50 else "-",
+    "token cost": "captured per-trace by MLflow (autolog)",
+    "user satisfaction": "operator feedback on reviewed records",
+})
+```

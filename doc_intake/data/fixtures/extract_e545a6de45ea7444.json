@@ -1,0 +1,17 @@
+{
+  "submitter_name": null,
+  "reference_id": null,
+  "requested_date": null,
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "canisters of IND-LUBE-5L",
+      "quantity": 300.0,
+      "unit": "canisters",
+      "stated_unit_value": null,
+      "catalog_hint": "IND-LUBE-5L"
+    }
+  ],
+  "language": "English",
+  "notes": "Request marked as URGENT and states need is immediate, but no specific delivery date provided"
+}

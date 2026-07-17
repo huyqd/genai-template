@@ -1,0 +1,24 @@
+{
+  "submitter_name": null,
+  "reference_id": null,
+  "requested_date": null,
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "25kg sacks of flour",
+      "quantity": null,
+      "unit": "25kg sacks",
+      "stated_unit_value": null,
+      "catalog_hint": null
+    },
+    {
+      "raw_description": "25kg sacks of sugar",
+      "quantity": null,
+      "unit": "25kg sacks",
+      "stated_unit_value": null,
+      "catalog_hint": null
+    }
+  ],
+  "language": "English",
+  "notes": "The submitter mentions '25kg sacks' but doesn't specify how many sacks are needed for each item (flour and sugar). The 25kg appears to be describing the size/type of sack rather than a total quantity."
+}

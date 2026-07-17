@@ -1,0 +1,149 @@
+---
+title: "III. Evaluation"
+---
+
+# Evaluation — MLflow GenAI
+
+## 1. Why an evaluation suite
+
+An agentic solution is only trustworthy if we can **prove** what it does — and keep proving it
+as the code changes. The suite exists for three reasons:
+
+- **Validate capability.** Demonstrate, on concrete cases, that the workflow actually does its
+  job: it sorts each document into the right store and never double-books a record. A demo shows
+  it *can* work once; an eval suite shows it works *across the whole corpus*.
+- **Regression-test before shipping.** Every prompt tweak, model swap, or rule change can
+  silently break something. Running the suite on each change gives the **confidence and trust**
+  to move toward production — a red scorer stops a regression before it reaches a customer.
+- **Guide development.** Because MLflow captures **both the traces and the evaluation metrics**
+  in one place, development becomes measurable rather than vibes-based: you change something, run
+  the suite, and see exactly which cases moved and *why* (drill into the trace for the failing
+  row). Metrics tell you *what* regressed; traces tell you *where*.
+
+We use MLflow's native `mlflow.genai.evaluate()` — **not** a hand-rolled loop — so the dataset,
+scorers, per-row results, and traces all live in the experiment and are reproducible and
+comparable across versions.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config, evaluation
+print("LLM mode:", config.LLM_MODE)
+```
+
+## 2. Dataset summary
+
+The evaluation dataset is the synthetic corpus, one record per document, labelled with its
+ground-truth outcome. It is deliberately built to exercise **every branch** of the graph:
+
+| Group | Count | Attachment | Expected outcome |
+|---|---:|---|---|
+| Valid records — PDF | 5 | PDF | auto-approve -> Records DB |
+| Valid records — PPTX | 5 | PPTX | auto-approve -> Records DB |
+| Valid records — XLSX | 5 | XLSX | auto-approve -> Records DB |
+| Need-review documents | 10 | mixed / none | Review store (clarify · review · quarantine) |
+| **Idempotency cases** | 2 | - | re-delivered twice -> no duplicate |
+
+The 10 need-review documents break down into the escalation reasons: **incomplete/ambiguous**
+(→ clarify), **anomalous / unknown-submitter** (→ review), and **prompt-injection / malicious**
+(→ quarantine). Each record carries the `inputs` the workflow consumes plus the `expectations`
+the scorers check against.
+
+```{python}
+#| label: dataset
+#| echo: true
+records = evaluation.build_eval_dataset()
+
+summary = pd.DataFrame([
+    {"document_id": r["inputs"]["document_id"],
+     "expected_decision": r["expectations"]["expected_decision"],
+     "expected_store": r["expectations"]["expected_store"]}
+    for r in records
+])
+summary.groupby(["expected_decision", "expected_store"]).size().rename("count").reset_index()
+```
+
+The two idempotency cases (`DUP-*`) re-deliver an existing document body under a *fresh*
+`document_id` with `deliver_twice=True`, so the harness sends the same document through the graph
+twice — the dedup path must not create a second row:
+
+```{python}
+#| label: dataset-dup
+#| echo: true
+pd.DataFrame([
+    {"document_id": r["inputs"]["document_id"],
+     "deliver_twice": r["inputs"]["deliver_twice"],
+     "expected_decision": r["expectations"]["expected_decision"],
+     "expected_rows": r["expectations"]["expected_rows"]}
+    for r in records if r["inputs"]["deliver_twice"]
+])
+```
+
+## 3. Scorers
+
+Routing is exact-match classification (auto / clarify / review / quarantine → a specific store),
+so the right tool is a **deterministic code-based scorer**, not an LLM judge — cheaper, faster,
+and not itself a source of error. Three scorers, defined with the `@scorer` decorator, each
+returning `"yes"`/`"no"` (MLflow silently casts `"pass"`/`"fail"` to `None`):
+
+- **`routing_correct`** — did the document get the right decision?
+- **`correct_store`** — did it land in the right store (Records DB vs. Review)?
+- **`no_duplicate`** — after (re-)delivery, is there exactly one stored row for the
+  `document_id`?
+
+```{python}
+#| label: scorers
+#| echo: true
+import inspect
+print("Scorers:", [s.name for s in evaluation.get_scorers()])
+print()
+print(inspect.getsource(evaluation.get_scorers))
+```
+
+::: {.callout-tip}
+This is the **backbone the production KPIs plug into**: swap in a golden-set
+extraction-accuracy scorer, a reviewer-catch-rate scorer, etc., and the same harness measures
+them — including LLM-as-judge scorers via `make_judge()` where a qualitative verdict *is* needed.
+:::
+
+## 4. Results
+
+`mlflow.genai.evaluate(data=…, predict_fn=…, scorers=…)` runs the graph on each row, records a
+trace, applies the scorers, and logs everything to the experiment.
+
+```{python}
+#| label: run-eval
+#| echo: true
+result = evaluation.run_evaluation()
+metrics = dict(result.metrics)
+metrics
+```
+
+```{python}
+#| label: verdict
+#| echo: true
+#| output: asis
+routing = metrics.get("routing_correct/mean", 0)
+store = metrics.get("correct_store/mean", 0)
+dedup = metrics.get("no_duplicate/mean", 0)
+badge = "PASS" if routing == 1.0 and store == 1.0 and dedup == 1.0 else "CHECK"
+print(f"""
+| Metric | Score |
+|---|---:|
+| **Routing correct** (right decision) | **{routing:.0%}** |
+| **Correct store** (Records DB vs. Review) | **{store:.0%}** |
+| **No duplicate** (idempotent on re-delivery) | **{dedup:.0%}** |
+| **Overall** | **{badge}** |
+""")
+```
+
+## 5. CI/CD — run on every PR
+
+This suite should run **automatically on every pull request**, gating merges: if any scorer
+drops below its threshold, the check goes red and the change is blocked before it reaches
+production.

@@ -1,0 +1,10 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The 'unit' and 'stated_unit_value' fields are null in the extracted record, which is consistent with the original document but may be an oversight if units are expected."
+  ],
+  "plausibility_issues": [
+    "The quantities of 10 for both items are within historical bounds, but the resolved names and contract values seem to be based on system enrichment rather than the original document."
+  ],
+  "reasoning": "The extracted record is mostly faithful to the original document, but the null 'unit' and 'stated_unit_value' fields may indicate an oversight. The plausibility issues arise from the system-added enrichment, which is expected but should be verified for accuracy."
+}

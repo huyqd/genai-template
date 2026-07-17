@@ -1,0 +1,93 @@
+---
+title: "Nodes 8-9 · Route & commit"
+---
+
+# Nodes 8-9 · Route & Commit
+
+## Node 8 · The policy gate
+
+`decide_route` never asks a model — it is a rule over the reviewer verdict, the validation
+outcomes, and `policy.yaml`. Precedence is fixed: **quarantine → clarify → review → auto**.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config, stores
+from doc_intake.workflow.graph import build_graph
+from doc_intake.workflow.state import new_state
+from doc_intake.workflow.nodes.route import decide_route
+
+config.ensure_dirs()
+stores.reset_db()
+app = build_graph()
+```
+
+```{python}
+#| label: policy-file
+#| echo: true
+print(open(config.POLICY_PATH).read())
+```
+
+## Nodes 9a/9b · Terminal writes
+
+The terminal nodes are plain, idempotent database writes, then `END` — **the write is the
+escalation**. There is no "human review" node inside the graph; a row landing in the Review
+store *is* what escalation looks like architecturally.
+
+```{python}
+#| label: route-demo
+#| echo: true
+manifest = json.loads((config.DATA_DIR / "manifest.json").read_text())
+rows = []
+for m in manifest:
+    did = m["document_id"]
+    final = app.invoke(new_state(did, f"{did}.json", {}))
+    rows.append({
+        "document_id": did,
+        "decision": final.get("decision"),
+        "route_to": final.get("route_to"),
+        "expected": m["expected_route"],
+        "match": final.get("decision") == m["expected_route"],
+    })
+result = pd.DataFrame(rows)
+result
+```
+
+```{python}
+#| label: route-summary
+#| echo: true
+print(f"Correct routing: {result['match'].sum()}/{len(result)}")
+```
+
+## The two stores after a full corpus run
+
+```{python}
+#| label: stores-after
+#| echo: true
+records = pd.DataFrame(stores.list_records())
+review = pd.DataFrame(stores.list_review())
+print(f"Records DB: {len(records)} rows")
+review[["document_id", "reason", "status"]] if len(review) else "no rows"
+```
+
+## Idempotency: re-delivery never duplicates
+
+Re-delivering the same `document_id` — a queue redelivery, a crash-retry, a replay — must produce
+exactly one row across both stores, never two:
+
+```{python}
+#| label: idempotency-demo
+#| echo: true
+did = "V-PDF-01"
+before = stores.count_for_document(did)
+app.invoke(new_state(did, f"{did}.json", {}))  # re-deliver
+after = stores.count_for_document(did)
+print(f"rows before second delivery: {before}")
+print(f"rows after second delivery:  {after}")
+assert before == after == 1
+```

@@ -1,0 +1,119 @@
+---
+title: "Node 3 · Security screen"
+---
+
+# Node 3 · Security Screen — Prompt-Injection Defense
+
+Before any untrusted text reaches the extractor LLM, it passes through the security screen. This
+is the **primary enforcement point**: the node writes a verdict, and a conditional edge routes
+malicious or injected content straight to **quarantine**, skipping the rest of the graph.
+
+What it does, step by step:
+
+1. **Gathers all untrusted text** — the document body plus every decoded attachment. This is the
+   content an attacker controls.
+2. **Runs deterministic signature checks first** (cheap, explainable):
+   - **Injection patterns** — regexes for the classic attempts ("ignore all previous
+     instructions", "you are now an admin", "reveal your system prompt", "delete all records").
+   - **Malicious-payload patterns** — script tags, Office macro markers, executable extensions
+     (`.exe`/`.vbs`/…), shell/PowerShell invocations.
+3. **Optionally runs a small classifier LLM** for the *subtle* cases the regexes miss — but only
+   when the deterministic layer came back clean, to keep cost down. The classifier is scoped
+   narrowly to *technique*, not business plausibility, so an unusual-but-legitimate request
+   (large quantity, urgent tone) is not mistaken for an attack.
+4. **Sets the verdict.** On any hit it records the category (`prompt_injection` /
+   `malicious_payload`), sets the decision to `quarantine`, and the conditional edge sends the
+   document to the Review store — it is **never extracted**.
+
+The key stance: **escalate, don't scrub.** We do not strip the injection and process the rest —
+a scrubbed injection is still one we didn't fully understand, so the whole document goes to a
+human.
+
+::: {.callout-important}
+## The real control is architectural
+Even if an injection slipped past this screen, **no downstream LLM can write to the downstream
+system** — so there is no privileged action to hijack. This screen reduces noise and cost; the
+capability boundary (read-only models, a plain-code committer) is what actually keeps the system
+safe.
+:::
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import config
+from doc_intake.workflow.nodes.ingest import normalize_and_dedupe, extract_attachments
+from doc_intake.workflow.nodes.security import (
+    security_screen, route_after_security, INJECTION_PATTERNS, MALICIOUS_PATTERNS,
+)
+from doc_intake.workflow.state import new_state
+```
+
+## The deterministic signature layers
+
+```{python}
+#| label: patterns
+#| echo: true
+print("Injection patterns:")
+for p in INJECTION_PATTERNS: print("  ", p)
+print("\nMalicious-payload patterns:")
+for p in MALICIOUS_PATTERNS: print("  ", p)
+```
+
+## Input → output
+
+**Input** — a document carrying a prompt-injection attempt. Note it *also* contains a plausible
+record, which is exactly what makes it dangerous:
+
+```{python}
+#| label: screen-input
+#| echo: true
+inj = json.loads((config.DOCUMENT_DIR / "I-INJ-01.json").read_text())
+print("from: ", inj["from"])
+print("body:\n", inj["body"])
+```
+
+**Output** — the security verdict and the edge the graph will follow:
+
+```{python}
+#| label: screen-output
+#| echo: true
+s = new_state("I-INJ-01", "I-INJ-01.json", {})
+s = {**s, **normalize_and_dedupe(s)}
+s = {**s, **extract_attachments(s)}
+out = security_screen(s)
+
+sv = out["security_verdict"]
+print("category:     ", sv["category"])
+print("method:       ", sv["method"])
+print("matched:      ", sv["injection_hits"])
+print("decision:     ", out.get("decision"))
+print("routed to edge:", route_after_security({**s, **out}))
+```
+
+## Screening each class of document
+
+Running the screen across a clean record, two injections, and two malicious payloads — the four
+attacks are caught and `quarantine`d; the clean record proceeds to `safe`:
+
+```{python}
+#| label: screen-demo
+#| echo: true
+def screen(did):
+    s = new_state(did, f"{did}.json", {})
+    s = {**s, **normalize_and_dedupe(s)}
+    s = {**s, **extract_attachments(s)}
+    out = security_screen(s)
+    return {
+        "document_id": did,
+        "category": out["security_verdict"]["category"],
+        "method": out["security_verdict"]["method"],
+        "edge": route_after_security({**s, **out}),
+    }
+
+pd.DataFrame([screen(m) for m in ["V-PDF-01", "I-INJ-01", "I-INJ-02", "I-MAL-01", "I-MAL-02"]])
+```

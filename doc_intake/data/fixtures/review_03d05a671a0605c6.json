@@ -1,0 +1,10 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The submitter name is not provided in the original document, but the system has resolved it to 'Müller Büromaterial GmbH'. The quantity, unit, and stated unit value are not provided in the original document, and the system has not filled these fields."
+  ],
+  "plausibility_issues": [
+    "The request for copy paper without specifying quantity or unit is unusual, but the system has resolved it to a specific product with a known contract value, which is within historical bounds."
+  ],
+  "reasoning": "The extracted record lacks critical details such as quantity and unit, which are not provided in the original document. The system has resolved the submitter and the product, but the lack of specified quantity and unit makes the record unusual. A human should review to ensure the resolution is appropriate."
+}

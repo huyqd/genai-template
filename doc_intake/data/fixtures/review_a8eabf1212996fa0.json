@@ -1,0 +1,6 @@
+{
+  "verdict": "pass",
+  "faithfulness_issues": [],
+  "plausibility_issues": [],
+  "reasoning": "The extracted record is faithful to the source document, capturing the submitter name, reference ID, requested date, and items with their quantities. The resolve_identity section provides additional details such as resolved names, categories, and contract values, which are expected enrichments. The quantities and items are within historical bounds, making the record plausible."
+}

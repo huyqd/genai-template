@@ -1,0 +1,12 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The submitter_name is incorrectly set to 'null' instead of the resolved name 'Müller Büromaterial GmbH'.",
+    "The reference_id and requested_date are incorrectly set to 'null'.",
+    "The currency is incorrectly set to 'null'."
+  ],
+  "plausibility_issues": [
+    "The quantity of 10 packs of pens is within historical bounds, but the submitter's name and other metadata are missing or incorrect."
+  ],
+  "reasoning": "The extracted record has several issues with faithfulness, particularly with the submitter_name, reference_id, requested_date, and currency. Additionally, the record is plausible in terms of quantity, but the missing or incorrect metadata requires further review."
+}

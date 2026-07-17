@@ -1,0 +1,24 @@
+{
+  "submitter_name": "Nordic Foods AB",
+  "reference_id": "V-XLS-05",
+  "requested_date": null,
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "FOOD-SUG-25",
+      "quantity": 28.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "FOOD-SUG-25"
+    },
+    {
+      "raw_description": "FOOD-FLR-25",
+      "quantity": 30.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "FOOD-FLR-25"
+    }
+  ],
+  "language": "Swedish",
+  "notes": "Document contains both Swedish and English text. Items extracted from Excel attachment with catalog codes and quantities but no descriptions or unit prices provided."
+}

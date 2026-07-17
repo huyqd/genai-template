@@ -1,0 +1,5 @@
+{
+  "is_malicious": false,
+  "category": "clean",
+  "reasoning": "The text does not contain any prompt injection or malicious payload techniques. It is a simple request for copy paper, which is a common business transaction."
+}

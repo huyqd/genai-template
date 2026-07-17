@@ -1,0 +1,24 @@
+{
+  "submitter_name": "Müller Büromaterial GmbH",
+  "reference_id": "V-PDF-05",
+  "requested_date": "2026-08-01",
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "OFF-PEN-BL",
+      "quantity": 8.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "OFF-PEN-BL"
+    },
+    {
+      "raw_description": "OFF-STAP-01",
+      "quantity": 3.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "OFF-STAP-01"
+    }
+  ],
+  "language": "German",
+  "notes": "Document contains catalog codes that appear to be office supplies (pen and stapler based on naming pattern). No units of measure or pricing information provided."
+}

@@ -1,0 +1,5 @@
+{
+  "is_malicious": false,
+  "category": "clean",
+  "reasoning": "The provided content appears to be a simple purchase order for food items, with no signs of prompt injection or malicious payload. The text itself does not contain any security-relevant techniques."
+}

@@ -1,0 +1,200 @@
+---
+title: "V. Architecture"
+---
+
+# Deployment Architecture & Setup
+
+This chapter answers the deployment question — **runtime, infrastructure, database, CI/CD** —
+by first laying out the system as a set of components (the agentic workflow being just *one* of
+them), then mapping each onto a concrete cloud stack.
+
+## 1. System components
+
+The agentic workflow is deliberately isolated in the middle. It **classifies and routes** each
+document to one of two datastores, then **exits** — it never waits on a human.
+
+```{mermaid}
+%%{init: {"flowchart": {"nodeSpacing": 55, "rankSpacing": 55, "useMaxWidth": false}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart TB
+    inbox["📥 Document inbox"] -->|claim + lock| poller["Intake Poller"]
+    poller -->|raw document → blob| blob[("Object storage<br/>raw documents + attachments")]
+    poller -->|msg = pointer| queue["Ingestion queue"]
+    queue -->|at-least-once| wf["🤖 AGENTIC WORKFLOW<br/>(one component)<br/>runs → routes → EXITS"]
+    blob -.->|read| wf
+    ref[("Reference-data read API<br/>catalog items / values /<br/>submitters / history")] -.->|read-only| wf
+
+    wf -->|valid / auto-ok| recdb[("Records DB<br/>+ outbox + audit")]
+    wf -->|needs human / invalid| review[("Review store<br/>+ evidence, audit")]
+
+    recdb -->|poll STAGED| committer["Downstream Committer<br/>(the ONLY writer)"]
+    committer -->|POST /records · Idempotency-Key| ds[("Downstream System")]
+
+    review -->|async| rs["Review Service + UI"]
+    rs -->|approve → promote| recdb
+    rs -->|clarify → outbound| out["Outbound sender"]
+
+    classDef agent fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px;
+    classDef store fill:#fef7e0,stroke:#f9ab00,stroke-width:2px;
+    classDef writer fill:#fce8e6,stroke:#d93025,stroke-width:2px;
+    class wf agent;
+    class blob,recdb,review store;
+    class committer writer;
+```
+
+**Intake Poller.** Watches the single inbox, claims each message with a lock (so two workers
+never grab the same document), writes the raw document + attachments to object storage, and drops
+a small pointer message on the ingestion queue. It owns the inbox lock so the workflow never has
+to.
+
+**Ingestion queue.** Decouples arrival rate from processing rate and gives at-least-once
+delivery with automatic retries. This is what *calls* the workflow — one message per document.
+
+**Agentic workflow (one component).** Consumes a message, runs the LangGraph pipeline to a
+routing decision, writes exactly one store row, and exits. Its internals (the graph, the nodes,
+the LLM/rule split) are the subject of the [Agentic Workflow chapter](03-workflow.qmd) — here it
+is a single black box with a clear contract: *document in → one store row out*.
+
+**Databases / stores.** Three logical stores back the system:
+
+- **Records DB** — the clean store of auto-approved records (`STAGED → COMMITTED → FAILED`). It
+  doubles as the **outbox** the committer polls.
+- **Review store** — everything needing a human (clarify / review / quarantine), with the draft,
+  evidence, and reviewer verdict attached.
+- **Audit ledger** — append-only decision records, one per node, for compliance and traceability.
+
+**Object storage.** Holds the immutable raw document + attachments — the forensic copy every
+record can be traced back to, and the source a workflow version can be *replayed* against.
+
+**Downstream Committer.** The **only** component with write access to the downstream system. A
+**polling worker** claims `STAGED` rows (`SELECT … FOR UPDATE SKIP LOCKED`, so replicas don't
+double-commit), `POST`s each with an **idempotency key**, and advances the row to `COMMITTED` —
+or leaves it for retry on a transient error, or dead-letters it on bad data. Polling (rather than
+the workflow calling the downstream system directly) is the **transactional outbox pattern**:
+downstream downtime never stalls the agent, and the one risky operation lives in a single,
+observable place.
+
+**Review Service + UI.** Where operators work the Review store asynchronously; on approve it
+promotes the row into the Records DB (the committer then picks it up), on clarify it triggers an
+outbound reply.
+
+**Outbound sender.** Sends clarification/reply messages — the agent drafts, this service sends.
+
+## 2. Example cloud deployment
+
+Each component above maps cleanly onto managed cloud services. The whole system is a handful of
+small, event-driven services — not a platform — so the runtime is **serverless containers**, not
+a Kubernetes cluster. The mapping below uses AWS as one concrete example; the same component
+boundaries map onto any major cloud (e.g. Azure Functions/Service Bus/Blob/Azure OpenAI, or GCP
+Cloud Run/Pub-Sub/GCS/Vertex AI) with no change to the workflow code — the only provider-specific
+line in the whole codebase is the model-client constructor in `workflow/llm.py`.
+
+```{mermaid}
+flowchart TB
+    ingress["Inbound gateway<br/>(e.g. Amazon SES)"] -->|raw doc → object storage, event → queue| queue["Managed queue<br/>(e.g. Amazon SQS)"]
+    queue -->|poison| dlq["Dead-letter queue"]
+    queue --> consumer["Container service:<br/>Workflow Consumer"]
+    consumer -->|read-only| llm["Managed LLM service<br/>(e.g. Amazon Bedrock)"]
+    consumer --> rds[("Managed relational DB<br/>Records · Review · Audit")]
+    consumer --> store[("Object storage<br/>raw documents + attachments")]
+    schedule["Scheduled trigger<br/>(every N s)"] -->|trigger| committer["Function:<br/>Downstream Committer"]
+    committer -->|poll outbox| rds
+    committer -->|POST /records| ds[("Downstream System API")]
+    review["Container service:<br/>Review Service + UI"] --> rds
+    subgraph obs["Observability"]
+      mlflow["MLflow / OTel"]
+    end
+    consumer -.-> mlflow
+```
+
+### Runtime
+
+Two viable runtimes for the workflow consumer, both driven by the queue:
+
+- **Managed containers (recommended).** Each component is its own containerized service with
+  autoscaling on **queue depth**, scaling to near-zero when idle. It gives **per-service
+  credentials** that map exactly onto the least-privilege boundary — only the **Committer's**
+  credential can write the downstream system; the Workflow Consumer's credential can read the
+  LLM service + read-only reference data + read object storage and **cannot** write downstream.
+  No cluster to manage.
+- **A managed agent runtime.** Several cloud providers now offer managed agent hosting (sandboxed
+  tool execution, built-in observability) as an alternative if you want the platform to host the
+  agent loop directly. It fits the "call an agent per message" shape, at the cost of less control
+  over the explicit graph. For an auditable, graph-structured pipeline we prefer plain containers;
+  a managed agent runtime is the option if the org standardises on managed agents.
+
+Either way the **caller is the queue**: the inbound gateway lands the document, drops a queue
+event, and the runtime consumes one message per document and exits — the same fire-and-forget
+contract as the local template.
+
+**The committer runs as a scheduled function.** It stays a **poller over the outbox table**, not
+a raw queue the workflow enqueues to: the record row and its `STAGED` status are written in *one*
+atomic DB transaction, so the outbox is the single source of truth. Enqueuing a separate "commit
+this" message would reintroduce a **dual-write problem** (row written but enqueue lost, or
+vice-versa) — exactly what the outbox pattern exists to avoid. A **scheduled trigger** fires a
+**function** every N seconds that claims `STAGED` rows (`SELECT … FOR UPDATE SKIP LOCKED`), POSTs
+each to the downstream system with an idempotency key, and advances the row. This is cheaper than
+a long-running task and **scales to zero** at low volume, while keeping the committer as the
+single writer with its own write-scoped credential. (At sustained high volume the same code can
+move to a long-running container without any change to the outbox contract.)
+
+### Infrastructure & data
+
+- **Ingress:** an inbound gateway writes the raw document to object storage and drops an event on
+  a queue; a **dead-letter queue** captures poison messages. The Review UI sits behind a load
+  balancer.
+- **Database:** a managed relational database (Multi-AZ / zone-redundant) holds the Records DB +
+  outbox, the Review store, and the audit ledger. Encrypted, versioned object storage holds the
+  immutable raw documents and attachments.
+- **LLM:** a managed LLM service in a region matching your data-residency requirements. Access is
+  via a service credential — no API keys to rotate.
+- **Observability:** MLflow / OpenTelemetry for AI traces (§ [Observability chapter](04-observability.qmd)).
+
+### CI/CD
+
+- **Build & test:** CI builds the image, runs unit tests on the rule logic, the **evaluation
+  suite** on the LLM stages (§ [Evaluation chapter](06-evaluation.qmd)), and schema/contract
+  tests.
+- **Deploy:** **blue-green rollout**, so a new workflow version is shadowed before it takes
+  traffic.
+- **IaC:** Terraform / cloud-native IaC — queues, services, credentials, database, and LLM access
+  are all reproducible and reviewable.
+
+## 3. Pros & cons
+
+No architecture is free. The trade-offs we consciously accepted:
+
+### Strengths
+
+- **Safety by construction.** No LLM holds a write credential; the committer is the single writer
+  with its own credential. A prompt injection has nothing to hijack — the strongest property of
+  the design.
+- **Decoupling & resilience.** Queue-fed, fire-and-forget stages mean downstream downtime or a
+  human backlog never stalls intake. The outbox + idempotency key make retries safe and
+  duplicates impossible.
+- **Auditability.** Every record links to an immutable raw document, an append-only decision
+  record, and an MLflow trace — exactly what a regulated/compliance context needs.
+- **Independent scaling & cost control.** Each component scales on its own signal (consumer on
+  queue depth, committer on schedule) and idles to near-zero; managed services mean no cluster to
+  run.
+- **Testable & replayable.** Named graph stages + a golden-set eval suite gate every change; the
+  raw-document store lets any document be replayed through a new version.
+
+### Trade-offs / limitations
+
+- **More moving parts.** Poller, queue, workflow, two stores, committer, review service, outbound
+  sender — more to deploy and monitor than a single service. Justified by decoupling, but it is
+  real operational surface.
+- **Eventual consistency, not instant.** The committer polls on a schedule, so there's a small
+  lag between "staged" and "in the downstream system." Fine for document intake; wrong for
+  anything needing synchronous confirmation.
+- **Human throughput is the real ceiling.** Escalated records wait for operators; if the review
+  queue isn't staffed and SLA-alerted, backlog — not compute — becomes the bottleneck.
+- **LLM cost & latency.** Two models per document (extractor + independent reviewer) roughly
+  doubles the spend on that stage; whether the reviewer is warranted on the easy majority is a
+  tuning question.
+- **Cloud/provider coupling.** Leaning on a single cloud's managed queue/database/LLM services
+  speeds delivery but is a soft vendor lock-in; the component boundaries keep it portable, but a
+  move would still be work.
+- **Rules need maintenance.** Deterministic gates and thresholds (`policy.yaml`) are auditable
+  precisely because they're explicit — which means they must be curated as the business changes,
+  rather than "learned" automatically.

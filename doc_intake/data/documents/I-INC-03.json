@@ -1,0 +1,10 @@
+{
+  "document_id": "I-INC-03",
+  "from": "orders@techparts.co.uk",
+  "subject": "cables",
+  "body": "Please quote and provide USB-C cables.",
+  "language": "en",
+  "attachments": [],
+  "correlation_id": null,
+  "_expected_route": "clarify"
+}

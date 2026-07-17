@@ -1,0 +1,10 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The submitter name, reference ID, and currency are missing in the extracted record. The requested date is also not provided."
+  ],
+  "plausibility_issues": [
+    "The submitter name is missing, making it impossible to assess plausibility based on historical context."
+  ],
+  "reasoning": "The extracted record is missing critical information such as the submitter name, reference ID, and currency, which are necessary for a complete and faithful representation of the original document. Additionally, the requested date is not provided. The plausibility cannot be assessed due to the missing submitter name, which is essential for comparing against historical context."
+}

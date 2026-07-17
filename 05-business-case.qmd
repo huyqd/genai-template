@@ -1,0 +1,185 @@
+---
+title: "VI. Business Case"
+---
+
+# Business Case
+
+A concrete, bottom-up estimate: start from **how big the document volume is**, work up to the
+**manual labour cost** of processing today's volume, then subtract the **cost of the agentic
+solution** to get the saving.
+
+::: {.callout-warning}
+## Illustrative assumptions, not your figures
+Every number below is a stated assumption to be re-grounded in your own actuals. The point is
+the *method* and the *order of magnitude* — swap in your real volume, salary, and auto-rate
+before presenting this to a decision-maker.
+:::
+
+## Assumptions
+
+**How big is the document volume**
+
+- **500 documents per day** into the intake channel
+- **250 working days** per year → **125,000 documents/year**
+
+**Manual processing today** (processing only: read → extract → key into the downstream system)
+
+- **10 minutes** hands-on per document
+- **6 productive hours** of processing per operator per day
+- **€45,000** fully-loaded annual cost per operator
+
+**The agentic solution**
+
+- **70%** of documents handled end-to-end with no human (zero-touch / auto-rate)
+- **2 minutes** of human time per escalated document (working from a pre-filled draft)
+- **~12,000 LLM tokens** per document (extractor + independent reviewer)
+- **€0.006 per 1k tokens** (illustrative blended rate)
+- **€40,000/year** platform: cloud + infra + observability
+- **€200,000** one-off build investment
+
+```{python}
+#| label: assumptions
+#| echo: true
+from dataclasses import dataclass
+
+@dataclass
+class Assumptions:
+    # --- how big is the document volume ---
+    documents_per_day: int = 500     # documents into the intake channel
+    working_days: int = 250          # business days / year
+
+    # --- manual processing (processing only: read -> extract -> key into downstream system) ---
+    minutes_per_document: float = 10.0  # avg hands-on time per document
+    productive_hours_day: float = 6.0   # effective processing hours per operator/day
+    salary_per_fte: float = 45_000      # fully-loaded annual cost per operator (EUR)
+
+    # --- the agentic solution ---
+    auto_rate: float = 0.70          # share handled end-to-end with no human (zero-touch)
+    minutes_per_review: float = 2.0  # human time on an escalated document (pre-filled draft)
+    tokens_per_document: int = 12_000   # avg LLM tokens per document (extractor + reviewer)
+    cost_per_1k_tokens: float = 0.006   # blended $/1k tokens (EUR), illustrative
+    platform_cost: float = 40_000    # cloud + infra + observability (EUR/yr)
+    build_investment: float = 200_000  # one-off build (EUR)
+
+a = Assumptions()
+documents_per_year = a.documents_per_day * a.working_days
+print(f"Documents: {a.documents_per_day}/day  ->  {documents_per_year:,}/year")
+```
+
+## 1. Manual cost today
+
+How much human effort does today's volume require, processing only?
+
+```{python}
+#| label: manual
+#| echo: true
+# daily hands-on workload
+manual_minutes_day = a.documents_per_day * a.minutes_per_document
+manual_hours_day = manual_minutes_day / 60
+
+# how many operators that needs (at productive hours/day)
+fte_needed = manual_hours_day / a.productive_hours_day
+manual_cost_year = fte_needed * a.salary_per_fte
+
+print(f"Hands-on workload : {manual_minutes_day:,.0f} min/day  = {manual_hours_day:,.1f} hours/day")
+print(f"Operators needed  : {fte_needed:.1f} FTE  (at {a.productive_hours_day}h productive/day)")
+print(f"Manual cost/year  : €{manual_cost_year:,.0f}  ({fte_needed:.1f} FTE x €{a.salary_per_fte:,})")
+```
+
+## 2. Cost of the agentic solution
+
+The workflow auto-handles most documents; the rest are faster for a human because the record is
+already extracted and pre-filled. Add the LLM token cost and the platform run cost.
+
+```{python}
+#| label: automated
+#| echo: true
+# human effort only on the escalated share, and much faster per item
+escalated_per_day = a.documents_per_day * (1 - a.auto_rate)
+review_hours_day = escalated_per_day * a.minutes_per_review / 60
+review_fte = review_hours_day / a.productive_hours_day
+review_cost_year = review_fte * a.salary_per_fte
+
+# LLM token cost
+token_cost_year = documents_per_year * a.tokens_per_document / 1000 * a.cost_per_1k_tokens
+
+automated_cost_year = review_cost_year + token_cost_year + a.platform_cost
+
+print(f"Escalated to human: {escalated_per_day:.0f}/day  ->  {review_fte:.1f} FTE  = €{review_cost_year:,.0f}/yr")
+print(f"LLM token cost    : €{token_cost_year:,.0f}/yr  ({a.tokens_per_document:,} tokens/document)")
+print(f"Platform / cloud  : €{a.platform_cost:,.0f}/yr")
+print(f"Automated cost/yr : €{automated_cost_year:,.0f}")
+```
+
+## 3. Saving
+
+```{python}
+#| label: saving
+#| echo: false
+#| output: asis
+saving = manual_cost_year - automated_cost_year
+payback_months = a.build_investment / saving * 12
+roi_y1 = (saving - a.build_investment) / a.build_investment
+
+print(f"""
+| Metric | Value |
+|---|---:|
+| Documents / year | {documents_per_year:,} |
+| **Manual cost / year** | €{manual_cost_year:,.0f} ({fte_needed:.1f} FTE) |
+| **Automated cost / year** | €{automated_cost_year:,.0f} |
+| **Saving / year** | **€{saving:,.0f}** |
+| Labour cut | **{(1 - review_fte/fte_needed):.0%}** ({fte_needed:.1f} -> {review_fte:.1f} FTE) |
+| Payback on €{a.build_investment:,.0f} build | **~{payback_months:.1f} months** |
+| **ROI year 1** | **+{roi_y1:.0%}** |
+""")
+```
+
+## 4. Sensitivity
+
+The saving is dominated by **volume, manual time per document, and the auto-rate**. Showing it
+across the auto-rate rather than as a single figure:
+
+```{python}
+#| label: sensitivity
+#| echo: true
+import pandas as pd
+
+def saving_for(auto_rate):
+    escalated = a.documents_per_day * (1 - auto_rate)
+    rev_fte = (escalated * a.minutes_per_review / 60) / a.productive_hours_day
+    automated = (rev_fte * a.salary_per_fte
+                 + documents_per_year * a.tokens_per_document / 1000 * a.cost_per_1k_tokens
+                 + a.platform_cost)
+    return manual_cost_year - automated
+
+pd.DataFrame([
+    {"auto_rate": f"{z:.0%}", "saving_eur": round(saving_for(z)),
+     "payback_months": round(a.build_investment / saving_for(z) * 12, 1)}
+    for z in [0.50, 0.60, 0.70, 0.80, 0.90]
+])
+```
+
+```{python}
+#| label: sensitivity-plot
+#| echo: true
+import plotly.graph_objects as go
+zs = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+fig = go.Figure(go.Scatter(x=[f"{z:.0%}" for z in zs], y=[saving_for(z) for z in zs], mode="lines+markers"))
+fig.update_layout(
+    title="Annual saving vs. auto-handled rate (illustrative)",
+    xaxis_title="Auto-handled (zero-touch) rate",
+    yaxis_title="Annual saving (EUR)",
+    template="plotly_white",
+)
+fig.show()
+```
+
+::: {.callout-note}
+## What drives the number
+- **Biggest lever: labour displaced** — `documents/day x minutes/document x operators' loaded
+  cost`. Token cost is small next to salaries (a few thousand € vs. hundreds of thousands).
+- The **auto-rate** and **minutes-per-review** decide how much labour remains; both are
+  **directly measured** by production monitoring, so the estimate becomes verifiable once live.
+- Re-ground `documents_per_day`, `minutes_per_document`, and `salary_per_fte` with your own
+  numbers — those three move the result most.
+:::

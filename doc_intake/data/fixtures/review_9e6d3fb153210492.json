@@ -1,0 +1,10 @@
+{
+  "verdict": "flag",
+  "faithfulness_issues": [
+    "The 'submitter_name', 'reference_id', 'requested_date', 'currency', 'quantity', 'unit', 'stated_unit_value', and 'catalog_hint' fields are all null, which does not match the source document where no specific details were provided except for 'copy paper'."
+  ],
+  "plausibility_issues": [
+    "The resolved item 'Copy paper A4 80gsm (box of 5 reams)' with a contract value of 23.27 seems plausible given the historical context, but the lack of specific quantity and unit in the original request makes it difficult to fully assess plausibility."
+  ],
+  "reasoning": "The extracted record does not fully capture the minimal nature of the original request, and the resolved identity adds details not present in the source. A human should review to ensure the resolved item matches the intent of the submitter."
+}

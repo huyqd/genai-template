@@ -1,0 +1,22 @@
+# policy.yaml — business tunes this; no code change / redeploy required.
+# The routing gate (decide_route node) reads ONLY this file for its thresholds, so
+# "auto vs. review" is a business dial, not an engineering change.
+
+auto_approve:                          # -> clean store, status=STAGED
+  requires_all:
+    - reviewer_verdict_pass            # LLM #2 reviewer signed off
+    - all_entities_resolved            # every item + submitter matched in reference data
+    - submitter_known                  # sender-domain bound, on file
+    - within_value_ceiling             # record.total <= max_auto_total
+    - no_value_override                # no line valued outside tolerance
+    - no_historical_anomaly            # not wildly off this submitter's pattern
+
+thresholds:
+  max_auto_total: 5000                 # currency units — records above this always get human eyes
+  value_tolerance_pct: 5.0             # allowed deviation from contract/last-agreed value
+  anomaly_total_k: 4.0                 # flag if total > k * submitter's trailing median
+  anomaly_qty_k: 5.0                   # flag if a line qty > k * max previously seen item qty
+  min_completeness: 1.0                # all required fields present to skip clarification
+
+# Routing precedence (first match wins), enforced in decide_route:
+#   quarantine (malicious) -> clarify (incomplete) -> review (flagged/over-policy) -> auto

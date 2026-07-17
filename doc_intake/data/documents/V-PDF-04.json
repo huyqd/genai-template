@@ -1,0 +1,12 @@
+{
+  "document_id": "V-PDF-04",
+  "from": "anna@muellerbuero.de",
+  "subject": "Record request V-PDF-04",
+  "body": "Hi, please find attached our request. Kind regards, Anna",
+  "language": "en",
+  "attachments": [
+    "V-PDF-04_record.pdf"
+  ],
+  "correlation_id": null,
+  "_expected_route": "auto"
+}

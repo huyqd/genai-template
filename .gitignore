@@ -1,0 +1,30 @@
+# This is a self-contained template: we WANT the synthetic corpus + recorded LLM fixtures
+# committed, so anyone who clones it can render/run everything offline (LLM_MODE=fixture)
+# with no credentials. Only the mutable runtime artifacts below are ignored.
+
+# mutable runtime DB / commit sink (regenerated on each run)
+doc_intake/data/records.db
+doc_intake/data/records.db-*
+doc_intake/data/reference/committed_records.json
+
+# MLflow local tracking store
+mlflow.db
+mlflow.db-*
+mlruns/
+
+# build artefacts / caches
+/.quarto/
+**/*.quarto_ipynb
+_freeze/
+.jupyter_cache/
+docs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# OS
+.DS_Store
+**/.DS_Store

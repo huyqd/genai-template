@@ -1,0 +1,236 @@
+---
+title: "II. Agentic Workflow"
+---
+
+# The Agentic Workflow
+
+This is the heart of the template: an explicit LangGraph pipeline that turns one inbound
+document into a routed, audited decision. This chapter gives the **whole picture** — the graph,
+the tech stack, a step-by-step map, and one document walked end to end. Each step then has its
+own deep-dive sub-chapter.
+
+```{python}
+#| label: setup
+#| echo: true
+import sys, json
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, str(Path.cwd().parent))
+
+from doc_intake.workflow import stores, config, observability
+from doc_intake.workflow.graph import build_graph
+from doc_intake.workflow.state import new_state
+
+# Self-sufficient: generate the corpus + reference fixtures if they're not on disk yet.
+config.ensure_dirs()
+if not (config.DATA_DIR / "manifest.json").exists():
+    from doc_intake.data import reference_fixtures, generate as corpus
+    reference_fixtures.generate()
+    corpus.generate()
+
+observability.init_mlflow()   # trace the run into MLflow (detail in the Observability chapter)
+print("LLM mode:", config.LLM_MODE)
+```
+
+## 1. The compiled graph
+
+Generated directly from the compiled `StateGraph`, so it always matches the code that runs:
+
+```{python}
+#| label: render-graph-png
+#| echo: true
+#| output: asis
+from IPython.display import Image, display
+
+app = build_graph()
+graph = app.get_graph()
+try:
+    display(Image(graph.draw_mermaid_png()))
+    print()
+except Exception:
+    print("```{mermaid}\n" + graph.draw_mermaid() + "\n```")  # offline fallback
+```
+
+What flows *through* the graph is a single typed state object, `DocIntakeState`. Each node reads
+it and returns a partial update; two fields use **reducers** (`operator.add`) so parallel
+attachment results and per-node audit records **append** rather than overwrite:
+
+```{python}
+#| label: state-schema
+#| echo: true
+import inspect
+from doc_intake.workflow.state import DocIntakeState
+print(inspect.getsource(DocIntakeState))
+```
+
+## 2. Tech stack
+
+The workflow is built on three layers, each doing what it's best at:
+
+```{python}
+#| label: tech-stack
+#| echo: false
+#| output: asis
+print(f"""
+| Layer | Choice | Role |
+|---|---|---|
+| **Orchestration** | **LangGraph** `StateGraph` | Explicit, named, testable stages with a typed state object and conditional edges — auditable by construction, unlike an opaque agent loop |
+| **LLM interface** | **LangChain** (structured output) | Uniform model calls, forced-JSON extraction into Pydantic schemas, and middleware hooks for guardrails |
+| **Models** | Any LangChain chat model — this template ships wired to **Amazon Bedrock** ({config.BEDROCK_REGION}) | Extractor `{config.MODEL_EXTRACTOR.split('.')[-1]}`, reviewer `{config.MODEL_REVIEWER.split('.')[-1]}` (deliberately a different model/provider for error diversity), security `{config.MODEL_SECURITY.split('.')[-1]}` |
+| **Observability** | **MLflow** tracing (`langchain.autolog`) | Every node span + model call captured automatically, keyed to `document_id` |
+""")
+```
+
+## 3. The steps, at a glance
+
+Every document flows through these named stages, then terminates in exactly one store write.
+Each row links to its deep-dive sub-chapter.
+
+| # | Stage | Type | What it does | Deep-dive |
+|---|---|---|---|---|
+| 1-2 | Ingest & parse | rule | Normalize the document, dedupe on `document_id`, decode PDF/PPTX/XLSX attachments | [Ingest & parsing](03a-ingest-and-parsing.qmd) |
+| 3 | Security screen | rule + LLM | Deterministic + classifier injection/malware screen → quarantine on a hit | [Security screen](03b-security-screen.qmd) |
+| 4-5 | Extract & resolve | LLM + read-only reference data | Extract the record into a schema; match submitter/catalog items; pull history | [Extract & resolve](03c-extract-and-resolve.qmd) |
+| 6-7 | Review & validate | LLM #2 + rules | Independent reviewer checks faithfulness/plausibility; deterministic business rules + anomaly | [Review & validate](03d-review-and-validate.qmd) |
+| 8-9 | Route & commit | rule | Policy engine decides auto/clarify/review/quarantine; idempotent store write; committer | [Route & commit](03e-route-and-commit.qmd) |
+
+::: {.callout-note}
+The **guiding split**: LLMs *interpret* (extract, resolve, review), rules *decide* (validate,
+route), and **no LLM ever holds a write credential to the downstream system**. Corpus-wide
+correctness and idempotency are validated in the [Evaluation chapter](06-evaluation.qmd).
+:::
+
+## 4. One document, end to end
+
+Let's follow a single valid record — a food record with an **XLSX** attachment from a known
+submitter — through the whole graph.
+
+### The input
+
+```{python}
+#| label: example-input
+#| echo: true
+EXAMPLE = "V-XLS-01"
+doc = json.loads((config.DOCUMENT_DIR / f"{EXAMPLE}.json").read_text())
+
+print(f"From:    {doc['from']}")
+print(f"Subject: {doc['subject']}")
+print(f"Body:    {doc['body']}")
+print(f"Attachments: {doc['attachments']}")
+```
+
+The attachment is a real spreadsheet — here is what the (deterministic, non-LLM) parser reads
+from it:
+
+```{python}
+#| label: example-attachment
+#| echo: true
+from doc_intake.workflow.parsers import parse_attachment
+attachment = parse_attachment(config.BLOB_DIR / doc["attachments"][0])
+print(attachment["text"])
+```
+
+### Running it through the graph
+
+```{python}
+#| label: example-run
+#| echo: true
+stores.reset_db()   # clean slate for a reproducible single-document demo
+final = app.invoke(new_state(EXAMPLE, f"{EXAMPLE}.json", {}))
+
+print(f"decision : {final['decision']}")
+print(f"route_to : {final['route_to']}")
+```
+
+### The output
+
+The extractor + resolver turned the raw document into a structured, reference-matched record:
+
+```{python}
+#| label: example-output
+#| echo: true
+resolved = final["resolve_identity"]
+print(f"Submitter: {resolved['submitter']['match']['name']}  "
+      f"(matched on {resolved['submitter']['matched_on']})\n")
+
+pd.DataFrame([{
+    "raw": l["raw"]["raw_description"],
+    "qty": l["raw"]["quantity"],
+    "resolved_code": l["resolved_code"],
+    "unit_value": l.get("contract_value"),
+    "status": l["status"],
+} for l in resolved["lines"]])
+```
+
+The independent reviewer (LLM #2) and the deterministic validator both signed off:
+
+```{python}
+#| label: example-verdict
+#| echo: true
+print(f"Reviewer verdict : {final['reviewer_verdict']['verdict']}")
+print(f"Record total     : €{final['validation']['record_total']:.2f}")
+print(f"Within ceiling   : {final['validation']['within_value_ceiling']}")
+print(f"No anomaly       : {final['validation']['no_historical_anomaly']}")
+```
+
+…so the policy gate routed it to **auto-approve**, and it landed as a `STAGED` row in the clean
+Records DB — ready for the committer, no human needed:
+
+```{python}
+#| label: example-store
+#| echo: true
+staged = stores.list_records(status="STAGED")
+print(f"Records DB (STAGED): {[o['document_id'] for o in staged]}")
+```
+
+Every stage also appended an **append-only decision record** to the audit trail — the compliance
+backbone covered in the [Observability chapter](04-observability.qmd):
+
+```{python}
+#| label: example-audit
+#| echo: true
+audit = stores.list_audit(EXAMPLE)
+pd.DataFrame([{
+    "stage": json.loads(r["record_json"])["stage"],
+    "decision": json.loads(r["record_json"])["decision"],
+    "model": json.loads(r["record_json"]).get("model"),
+} for r in audit])
+```
+
+That is the full journey for one document. To see how a **malicious**, **incomplete**, or
+**anomalous** document diverges from this happy path, follow the step sub-chapters — each shows
+its node handling the tricky cases.
+
+## 5. The stores the graph writes to
+
+Every run ends in exactly one store write. Locally these are SQLite tables (the stand-in for a
+managed relational database); the schema encodes the **two-store design** — a clean `records`
+store the committer polls, a `review` store for anything needing a human, and an append-only
+`audit` ledger:
+
+```{python}
+#| label: store-schema
+#| echo: true
+from doc_intake.workflow.stores import _SCHEMA
+print(_SCHEMA.strip())
+```
+
+- **`records`** — the CLEAN store. Only valid, cleared-to-proceed records. `document_id` is the
+  **primary key**, so terminal writes are idempotent upserts. Its `status` machine
+  (`STAGED → COMMITTED → FAILED`) doubles as the **outbox** the committer polls.
+- **`review`** — the NEEDS-HUMAN store, with a `reason` (`REVIEW`/`CLARIFY`/`QUARANTINE`) and the
+  full draft + evidence + reviewer verdict for the operator.
+- **`audit`** — the append-only ledger (one row per decision record).
+
+Here is the `records` row our example document produced — the actual staged record the committer
+would pick up:
+
+```{python}
+#| label: store-row
+#| echo: true
+row = stores.list_records()[0]
+pd.Series({k: row[k] for k in ["document_id", "status", "op", "downstream_id", "created_at"]})
+```
+
+The committer, promotion from the review store, and the state machines are covered in the
+[Route & commit](03e-route-and-commit.qmd) and [Observability](04-observability.qmd) chapters.

@@ -1,0 +1,24 @@
+{
+  "submitter_name": "Nordic Foods AB",
+  "reference_id": "V-XLS-02",
+  "requested_date": null,
+  "currency": null,
+  "items": [
+    {
+      "raw_description": "FOOD-COF-1K",
+      "quantity": 15.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "FOOD-COF-1K"
+    },
+    {
+      "raw_description": "FOOD-FLR-25",
+      "quantity": 20.0,
+      "unit": null,
+      "stated_unit_value": null,
+      "catalog_hint": "FOOD-FLR-25"
+    }
+  ],
+  "language": "Swedish/English",
+  "notes": "Document contains both Swedish and English text. Items appear to be catalog codes only without descriptive text - FOOD-COF-1K and FOOD-FLR-25 likely represent food products based on naming pattern."
+}
