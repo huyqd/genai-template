@@ -163,6 +163,9 @@ pd.DataFrame([
 #| label: sensitivity-plot
 #| echo: true
 import plotly.graph_objects as go
+from plotting import setup_plotly
+
+setup_plotly()
 zs = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 fig = go.Figure(go.Scatter(x=[f"{z:.0%}" for z in zs], y=[saving_for(z) for z in zs], mode="lines+markers"))
 fig.update_layout(
